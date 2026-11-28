@@ -10,21 +10,20 @@ export type LatLng = { lat: number; lng: number };
 type Props = {
   boundary: GeoJSON.MultiPolygon | null;
   initial: LatLng | null;
-  locateRequest: number; // incrémenté pour demander la géolocalisation
+  target: LatLng | null; // position GPS à afficher (centre la carte)
+  locating: boolean;
   showSearch: boolean;
   onChange: (p: LatLng, inside: boolean) => void;
-  onLocateError: () => void;
   labels: { searchPh: string; searchBtn: string; pinHint: string; inZone: string; outside: string; locating: string };
 };
 
-export default function LocationPicker({ boundary, initial, locateRequest, showSearch, onChange, onLocateError, labels }: Props) {
+export default function LocationPicker({ boundary, initial, target, locating, showSearch, onChange, labels }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<MLMap | null>(null);
   const [inside, setInside] = useState(true);
-  const [locating, setLocating] = useState(false);
   const [q, setQ] = useState("");
   const cb = useRef(onChange);
-  cb.current = onChange;
+  useEffect(() => { cb.current = onChange; }, [onChange]);
 
   useEffect(() => {
     let cancelled = false;
@@ -60,16 +59,8 @@ export default function LocationPicker({ boundary, initial, locateRequest, showS
   }, []);
 
   useEffect(() => {
-    if (!locateRequest) return;
-    if (!navigator.geolocation) return onLocateError();
-    setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => { setLocating(false); map.current?.flyTo({ center: [pos.coords.longitude, pos.coords.latitude], zoom: 17.5 }); },
-      () => { setLocating(false); onLocateError(); },
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 },
-    );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [locateRequest]);
+    if (target) map.current?.flyTo({ center: [target.lng, target.lat], zoom: 17.5 });
+  }, [target]);
 
   async function search(e: React.FormEvent) {
     e.preventDefault();

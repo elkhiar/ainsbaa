@@ -1,6 +1,8 @@
 // Textes de l'interface. Arabe = langue par défaut ; Darija en écriture arabe.
 
 const ar = {
+  seeAll: "عرض جميع البلاغات",
+  seeAllSub: "على الخريطة، حسب الحي أو الفئة",
   appName: "عين السبع ديالنا",
   heroTitle: "بلِّغ عن مشكلة في حيّك وتابِع معالجتها",
   statsTitle: "أين وصلت الملفات",
@@ -137,6 +139,8 @@ const ar = {
 export type Dict = Record<keyof typeof ar, string>;
 
 const da: Dict = {
+  seeAll: "شوف جميع البلاغات",
+  seeAllSub: "فالخريطة، على حساب الحومة ولا النوع",
   appName: "عين السبع ديالنا",
   heroTitle: "بلّغ على مشكل فالحومة ديالك وتبّع شنو تدار فيه",
   statsTitle: "فين وصلات الملفات",
@@ -271,6 +275,8 @@ const da: Dict = {
 };
 
 const fr: Dict = {
+  seeAll: "Voir tous les signalements",
+  seeAllSub: "Sur la carte, par quartier ou par catégorie",
   appName: "Notre Ain Sbaa",
   heroTitle: "Signale un problème dans ton quartier et suis son traitement",
   statsTitle: "Où en sont les dossiers",

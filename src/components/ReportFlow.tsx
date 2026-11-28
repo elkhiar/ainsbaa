@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { Dict } from "@/lib/dict";
 import type { Lang } from "@/lib/lang";
 import { CATEGORIES, CAT_STYLE, STATUS_STYLE, normalizePhone, type Category, type Status } from "@/lib/domain";
@@ -31,7 +32,9 @@ export default function ReportFlow({ t, lang, boundary, siteKey }: { t: Dict; la
   const [step, setStep] = useState<Step>("what");
   const [cat, setCat] = useState<Category | null>(null);
   const [mode, setMode] = useState<"here" | "map" | null>(null);
-  const [locateReq, setLocateReq] = useState(0);
+  const [gps, setGps] = useState<LatLng | null>(null);
+  const [locating, setLocating] = useState(false);
+  const router = useRouter();
   const [pos, setPos] = useState<LatLng | null>(null);
   const [inside, setInside] = useState(true);
   const [landmark, setLandmark] = useState("");
@@ -50,7 +53,18 @@ export default function ReportFlow({ t, lang, boundary, siteKey }: { t: Dict; la
   const tsBox = useRef<HTMLDivElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
-  useEffect(() => { window.scrollTo(0, 0); setError(null); }, [step]);
+  useEffect(() => { window.scrollTo(0, 0); }, [step]);
+  const go = (s: Step) => { setError(null); setStep(s); };
+
+  function locate() {
+    if (!navigator.geolocation) return setError(t.err_location);
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (p) => { setLocating(false); setGps({ lat: p.coords.latitude, lng: p.coords.longitude }); },
+      () => { setLocating(false); setError(t.err_location); },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 },
+    );
+  }
 
   // Turnstile (anti-robots) à la dernière étape
   useEffect(() => {
@@ -74,12 +88,12 @@ export default function ReportFlow({ t, lang, boundary, siteKey }: { t: Dict; la
     const r = await fetch(`/api/similar?lat=${pos.lat}&lng=${pos.lng}&cat=${cat}`).catch(() => null);
     const items = r && r.ok ? ((await r.json()) as { items: Similar[] }).items : [];
     setSimilar(items);
-    setStep(items.length ? "similar" : "details");
+    go(items.length ? "similar" : "details");
   }
 
   async function confirmExisting(sref: string) {
     await fetch(`/api/reports/${sref}/confirm`, { method: "POST" }).catch(() => null);
-    window.location.href = `/r/${sref}?confirmed=1`;
+    router.push(`/r/${sref}?confirmed=1`);
   }
 
   async function addPhotos(files: FileList | null) {
@@ -120,7 +134,7 @@ export default function ReportFlow({ t, lang, boundary, siteKey }: { t: Dict; la
     <div className="stack" style={{ gap: 10 }}>
       <div className="row" style={{ justifyContent: "space-between" }}>
         {back[step] ? (
-          <button type="button" className="back" onClick={() => setStep(back[step]!)}><Back className="flip" />{t.back}</button>
+          <button type="button" className="back" onClick={() => go(back[step]!)}><Back className="flip" />{t.back}</button>
         ) : (
           <Link href="/" className="back"><Back className="flip" />{t.back}</Link>
         )}
@@ -142,7 +156,7 @@ export default function ReportFlow({ t, lang, boundary, siteKey }: { t: Dict; la
             <div><h1 style={{ fontSize: 24 }}>{t.q1}</h1><span className="muted">{t.q1hint}</span></div>
             <div className="stack">
               {CATEGORIES.map((c) => (
-                <button key={c} type="button" className="choice" aria-pressed={cat === c} onClick={() => { setCat(c); setStep("where"); }}>
+                <button key={c} type="button" className="choice" aria-pressed={cat === c} onClick={() => { setCat(c); go("where"); }}>
                   <span className="tile-icon" style={{ width: 52, height: 52, background: CAT_STYLE[c].tint, color: CAT_STYLE[c].color }}><CatIcon cat={c} size={30} /></span>
                   <span style={{ fontWeight: 600, fontSize: 17, flex: 1 }}>{t[`cat_${c}`]}</span>
                   <Chevron className="flip" />
@@ -158,7 +172,7 @@ export default function ReportFlow({ t, lang, boundary, siteKey }: { t: Dict; la
             <div className="grid2">
               {([["here", t.here, t.hereSub, <Locate key="l" />], ["map", t.onMap, t.onMapSub, <MapIcon key="m" size={28} />]] as const).map(([m, label, sub, icon]) => (
                 <button key={m} type="button" className="choice" aria-pressed={mode === m}
-                  onClick={() => { setMode(m); if (m === "here") setLocateReq((n) => n + 1); }}
+                  onClick={() => { setMode(m); setError(null); if (m === "here") locate(); }}
                   style={{ flexDirection: "column", alignItems: "flex-start", minHeight: 120, gap: 6, color: "var(--action)" }}>
                   {icon}
                   <span style={{ fontWeight: 600, color: "var(--ink)", lineHeight: 1.35 }}>{label}</span>
@@ -168,8 +182,8 @@ export default function ReportFlow({ t, lang, boundary, siteKey }: { t: Dict; la
             </div>
             {mode && (
               <>
-                <LocationPicker boundary={boundary} initial={pos} locateRequest={locateReq} showSearch={mode === "map"}
-                  onChange={(p, ok) => { setPos(p); setInside(ok); }} onLocateError={() => setError(t.err_location)}
+                <LocationPicker boundary={boundary} initial={pos} target={gps} locating={locating} showSearch={mode === "map"}
+                  onChange={(p, ok) => { setPos(p); setInside(ok); }}
                   labels={{ searchPh: t.searchPh, searchBtn: t.searchBtn, pinHint: t.pinHint, inZone: t.inZone, outside: t.outsideMap, locating: t.locating }} />
                 <label className="field">
                   <span>{t.landmarkL}</span>
@@ -206,7 +220,7 @@ export default function ReportFlow({ t, lang, boundary, siteKey }: { t: Dict; la
                 </div>
               </article>
             ))}
-            <button type="button" className="btn btn-outline" onClick={() => setStep("details")}>{t.simContinue}</button>
+            <button type="button" className="btn btn-outline" onClick={() => go("details")}>{t.simContinue}</button>
           </>
         )}
 
@@ -288,7 +302,7 @@ export default function ReportFlow({ t, lang, boundary, siteKey }: { t: Dict; la
       {(step === "where" || step === "details" || step === "contact") && (
         <div className="sticky-foot">
           {step === "where" && <button type="button" className="btn btn-primary btn-block" disabled={!mode || !pos} onClick={afterWhere}>{t.next}</button>}
-          {step === "details" && <button type="button" className="btn btn-primary btn-block" onClick={() => (title.trim().length < 3 ? setError(t.err_title) : setStep("contact"))}>{t.next}</button>}
+          {step === "details" && <button type="button" className="btn btn-primary btn-block" onClick={() => (title.trim().length < 3 ? setError(t.err_title) : go("contact"))}>{t.next}</button>}
           {step === "contact" && <button type="button" className="btn btn-primary btn-block" disabled={!consent || busy} onClick={submit}>{busy ? t.sending : t.send}</button>}
         </div>
       )}
