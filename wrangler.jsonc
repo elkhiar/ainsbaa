@@ -1,0 +1,18 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "main": ".open-next/worker.js",
+  "name": "ainsbaa",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "r2_buckets": [
+    // Photos des signalements (créer le bucket avant le premier déploiement : npx wrangler r2 bucket create ainsbaa-photos)
+    { "binding": "PHOTOS", "bucket_name": "ainsbaa-photos" }
+  ],
+  "vars": {
+    "TURNSTILE_SITE_KEY": "1x00000000000000000000AA"
+  },
+  // Secrets à définir avec `npx wrangler secret put <NOM>` :
+  // SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, TURNSTILE_SECRET_KEY
+  "observability": { "enabled": true }
+}

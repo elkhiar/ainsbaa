@@ -1,0 +1,5 @@
+# Copier en .dev.vars pour le développement local (jamais commité)
+SUPABASE_URL=https://VOTRE-PROJET.supabase.co
+SUPABASE_ANON_KEY=
+SUPABASE_SERVICE_ROLE_KEY=
+TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
